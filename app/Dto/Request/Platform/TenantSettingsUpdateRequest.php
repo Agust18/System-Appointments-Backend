@@ -12,6 +12,9 @@ final readonly class TenantSettingsUpdateRequest
     private const CLEARABLE = ['replyToEmail', 'frontendUrl', 'receptionEmail',
         'contactPhone', 'contactWhatsapp', 'contactEmail', 'address', 'openingHours',
         'heroTitle', 'heroSubtitle'];
+    /** Lo que puede editar el admin de la clínica (PUT /my-clinic); el resto es de la plataforma. */
+    private const OWNER_FIELDS = ['name', 'replyToEmail', 'receptionEmail', 'receptionEmailEnabled',
+        'contactPhone', 'contactWhatsapp', 'contactEmail', 'address', 'openingHours'];
 
     public function __construct(
         private ?string $name,
@@ -29,6 +32,12 @@ final readonly class TenantSettingsUpdateRequest
         private ?string $heroSubtitle,
         private array $presentFields = [],
     ) {}
+
+    /** Descarta los campos de plataforma antes de sanitizar y validar. */
+    public static function onlyOwnerFields(array $parameters): array
+    {
+        return array_intersect_key($parameters, array_flip(self::OWNER_FIELDS));
+    }
 
     public static function sanitize(array $parameters): array
     {

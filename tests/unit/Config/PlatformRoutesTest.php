@@ -158,7 +158,7 @@ final class PlatformRoutesTest extends CIUnitTestCase
             'POST users' => $admin, 'GET users/1' => $admin, 'PUT users/1' => $admin,
             'DELETE users/1' => $admin, 'GET users' => $admin,
 
-            'GET my-clinic' => $admin,
+            'GET my-clinic' => $admin, 'PUT my-clinic' => $admin,
 
             'POST medicals' => $staff, 'GET medicals/available' => null,
             'GET medicals/1' => 'medicalViewPermission', 'PUT medicals/1' => $staff,
