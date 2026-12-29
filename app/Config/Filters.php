@@ -40,6 +40,7 @@ class Filters extends BaseFilters
         'appointmentViewPermission' => \App\Filters\AppointmentViewPermission::class,
         'patientViewPermission' => \App\Filters\PatientViewPermission::class,
         'medicalViewPermission' => \App\Filters\MedicalViewPermission::class,
+        'throttleAccount' => \App\Filters\AccountThrottle::class,
         'throttle' => \App\Filters\Throttle::class,
         'tenant' => \App\Filters\TenantResolver::class,
         'platformAdminOnly' => \App\Filters\PlatformAdminOnly::class,

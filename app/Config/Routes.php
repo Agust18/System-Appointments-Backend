@@ -6,7 +6,8 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 $routes->get('/', 'Home::index');
-$routes->post('login', 'Auth\UserLoginController::login');
+// Acceso de la clínica: `throttle` limita por IP y `throttleAccount` por cuenta.
+$routes->post('login', 'Auth\UserLoginController::login', ['filter' => ['throttle:60,60', 'throttleAccount:5,60']]);
 
 $publicRead = ['filter' => ['cors', 'throttle:60,60']];
 $publicBooking = ['filter' => ['cors', 'throttle:5,60']];
@@ -150,6 +151,6 @@ $routes->post('medicals/(:num)/services', 'MedicalService\MedicalServicePostCont
 $routes->delete('medicals/(:num)/services/(:num)', 'MedicalService\MedicalServiceDeleteController::do/$1/$2', ['filter' => ['auth', 'role:admin,reception']]);
 
 //passwords 
-$routes->post('forgot-password','Auth\ForgotPasswordPostController::requestReset');
-$routes->post('reset-password','Auth\ResetPasswordPostController::reset');
+$routes->post('forgot-password','Auth\ForgotPasswordPostController::requestReset', ['filter' => ['throttle:20,60', 'throttleAccount:3,300']]);
+$routes->post('reset-password','Auth\ResetPasswordPostController::reset', ['filter' => 'throttle:20,60']);
 
