@@ -22,6 +22,9 @@ final class AuthTokenValidatorService
         }
 
         // findByToken ya descarta los tokens vencidos (token_expiration_date >= ahora).
-        return $this->userModel->findByToken($token);
+        $user = $this->userModel->findByToken($token);
+
+        // Desactivar a un usuario corta su sesión en el siguiente request, no recién al vencer el token.
+        return $user !== null && $user->getIsActive() ? $user : null;
     }
 }
