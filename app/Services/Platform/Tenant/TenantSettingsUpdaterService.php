@@ -10,7 +10,8 @@ use App\Models\Tenant\TenantSettingsModel;
 use App\Services\Platform\Tenant\Validations\TenantSettingsUpdateValidatorService;
 
 /**
- * Edita la configuración de un Tenant desde el panel. Funciona también con un Tenant suspendido.
+ * Edita desde el panel lo que es de la plataforma (URL del frontend y portada); el perfil lo edita
+ * el admin con PUT /my-clinic. Funciona también con un Tenant suspendido.
  */
 final class TenantSettingsUpdaterService
 {

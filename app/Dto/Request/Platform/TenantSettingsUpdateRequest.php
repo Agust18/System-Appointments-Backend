@@ -39,6 +39,12 @@ final readonly class TenantSettingsUpdateRequest
         return array_intersect_key($parameters, array_flip(self::OWNER_FIELDS));
     }
 
+    /** El panel de plataforma no edita el perfil: esos campos son del admin de la clínica. */
+    public static function onlyPlatformFields(array $parameters): array
+    {
+        return array_diff_key($parameters, array_flip(self::OWNER_FIELDS));
+    }
+
     public static function sanitize(array $parameters): array
     {
         $data = array_intersect_key($parameters, array_flip(self::FIELDS));
