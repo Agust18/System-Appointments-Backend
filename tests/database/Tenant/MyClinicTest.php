@@ -211,6 +211,55 @@ final class MyClinicTest extends PlatformEndpointTestCase
         $this->assertSame($before, $this->settingsRow($this->otherId));
     }
 
+    public function testNameAndTheEnabledFlagCannotBeCleared(): void
+    {
+        $token = $this->seedUser($this->otherId, Role::ADMIN);
+        $before = $this->settingsRow($this->otherId);
+
+        foreach ([['name', null], ['name', '  '], ['receptionEmailEnabled', null], ['receptionEmailEnabled', 'yes']] as [$field, $value]) {
+            $errors = $this->errorsOf(fn () => $this->putMyClinic($token, 'clinica-sur', [$field => $value, 'address' => 'Otra']));
+            $this->assertArrayHasKey($field, $errors);
+        }
+
+        $this->assertSame($before, $this->settingsRow($this->otherId));
+    }
+
+    public function testInvalidEmailsAndContactDataAreRejected(): void
+    {
+        $token = $this->seedUser($this->otherId, Role::ADMIN);
+        $before = $this->settingsRow($this->otherId);
+        $cases = [['contactWhatsapp', '123'], ['openingHours', str_repeat('a', 501)], ['contactEmail', 'no-es-email']];
+        foreach (['replyToEmail', 'receptionEmail'] as $field) {
+            foreach (['no-es-un-email', "a@b.co\r\nBcc: x@y.co", str_repeat('a', 250) . '@b.co'] as $bad) {
+                $cases[] = [$field, $bad];
+            }
+        }
+
+        foreach ($cases as [$field, $bad]) {
+            $errors = $this->errorsOf(fn () => $this->putMyClinic($token, 'clinica-sur', [$field => $bad]));
+            $this->assertArrayHasKey($field, $errors, "{$field}: {$bad}");
+        }
+
+        $this->assertSame($before, $this->settingsRow($this->otherId));
+    }
+
+    public function testContactIsPublishedWithoutInternalEmails(): void
+    {
+        $this->putMyClinic($this->seedUser($this->otherId, Role::ADMIN), 'clinica-sur', [
+            'contactWhatsapp' => '+54 9 11 5555-1234',
+            'contactEmail'    => 'info@sur.test',
+        ])->assertStatus(200);
+
+        $public = $this->withToken(null)->fresh()->withHeaders(['X-Tenant' => 'clinica-sur'])->get('tenant/config');
+
+        $contact = $this->decode($public)['contact'];
+        $this->assertSame('info@sur.test', $contact['email']);
+        $this->assertSame('5491155551234', $contact['whatsapp']);
+        foreach (['recepcion@sur.test', 'respuestas@sur.test', 'sur.tusturnos.test'] as $secret) {
+            $this->assertStringNotContainsString($secret, $public->getJSON());
+        }
+    }
+
     public function testOnlyTheAdminOfTheClinicCanUpdateIt(): void
     {
         $before = $this->settingsRow($this->otherId);

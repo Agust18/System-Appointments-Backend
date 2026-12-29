@@ -10,9 +10,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 require_once __DIR__ . '/PlatformEndpointTestCase.php';
 
 /**
- * GET/PUT /platform/tenants/{id}/settings: la configuración la carga solo el panel. Cubre permisos
- * (solo un platform_admin activo), aislamiento (editar A no toca B), validación de frontendUrl y la
- * semántica del PUT (ausente = sin cambio, null = limpia).
+ * GET/PUT /platform/tenants/{id}/settings: el panel lee toda la configuración pero solo edita la URL
+ * del frontend y la portada; el perfil es del admin (ver MyClinicTest). Cubre permisos (solo un
+ * platform_admin activo), aislamiento (editar A no toca B), validación de frontendUrl y la semántica
+ * del PUT (ausente = sin cambio, null = limpia).
  *
  * @internal
  */
@@ -80,9 +81,9 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
     public function testWithoutTokenBothRoutesAnswer401(): void
     {
         $this->withToken(null)->fresh()->get("platform/tenants/{$this->surId}/settings")->assertStatus(401);
-        $this->withToken(null)->fresh()->withBodyFormat('json')->put("platform/tenants/{$this->surId}/settings", ['name' => 'X!'])->assertStatus(401);
+        $this->withToken(null)->fresh()->withBodyFormat('json')->put("platform/tenants/{$this->surId}/settings", ['heroTitle' => 'X!'])->assertStatus(401);
 
-        $this->assertSame('Sur Visible', $this->row($this->surId)['name']);
+        $this->assertNull($this->row($this->surId)['hero_title']);
     }
 
     public function testATenantAdminTokenCannotReadNorEditSettings(): void
@@ -95,9 +96,9 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
         );
 
         $this->readSettings($this->surId, 'token-admin-sur')->assertStatus(401);
-        $this->editSettings($this->surId, ['name' => 'Hackeado'], 'token-admin-sur')->assertStatus(401);
+        $this->editSettings($this->surId, ['heroTitle' => 'Hackeado'], 'token-admin-sur')->assertStatus(401);
 
-        $this->assertSame('Sur Visible', $this->row($this->surId)['name']);
+        $this->assertNull($this->row($this->surId)['hero_title']);
     }
 
     public function testADeactivatedPlatformAdminAnswers403AndWritesNothing(): void
@@ -105,9 +106,9 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
         $this->db->query('UPDATE platform_admins SET is_active = 0');
 
         $this->readSettings($this->surId)->assertStatus(403);
-        $this->editSettings($this->surId, ['name' => 'Hackeado'])->assertStatus(403);
+        $this->editSettings($this->surId, ['heroTitle' => 'Hackeado'])->assertStatus(403);
 
-        $this->assertSame('Sur Visible', $this->row($this->surId)['name']);
+        $this->assertNull($this->row($this->surId)['hero_title']);
     }
 
     // ------------------------------- lectura y aislamiento
@@ -144,15 +145,13 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
         $beforeDemo = $this->row(1);
 
         $result = $this->editSettings($this->surId, [
-            'name'                  => 'Sur Nuevo',
-            'replyToEmail'          => null,
-            'frontendUrl'           => 'https://nuevo.sur.test',
-            'receptionEmail'        => 'otra@sur.test',
-            'receptionEmailEnabled' => false,
+            'frontendUrl'    => 'https://nuevo.sur.test',
+            'landingEnabled' => false,
+            'heroTitle'      => 'Portada nueva',
         ]);
 
         $result->assertStatus(200);
-        $this->assertSame('Sur Nuevo', $this->row($this->surId)['name']);
+        $this->assertSame('Portada nueva', $this->row($this->surId)['hero_title']);
         $this->assertSame($beforeNorte, $this->row($this->norteId));
         $this->assertSame($beforeDemo, $this->row(1));
     }
@@ -161,11 +160,11 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
     {
         $beforeNorte = $this->row($this->norteId);
 
-        $result = $this->editSettings($this->surId, ['tenantId' => $this->norteId, 'name' => 'Sur Nuevo']);
+        $result = $this->editSettings($this->surId, ['tenantId' => $this->norteId, 'heroTitle' => 'Portada']);
 
         $result->assertStatus(200);
         $this->assertSame($this->surId, $this->decode($result)['tenantId']);
-        $this->assertSame('Sur Nuevo', $this->row($this->surId)['name']);
+        $this->assertSame('Portada', $this->row($this->surId)['hero_title']);
         $this->assertSame($beforeNorte, $this->row($this->norteId));
     }
 
@@ -187,7 +186,7 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
         $rows = $this->rowsIn('tenant_settings');
 
         $this->assertSame(404, $this->exceptionCodeOf(fn () => $this->readSettings(9999)));
-        $this->assertSame(404, $this->exceptionCodeOf(fn () => $this->editSettings(9999, ['name' => 'Fantasma'])));
+        $this->assertSame(404, $this->exceptionCodeOf(fn () => $this->editSettings(9999, ['heroTitle' => 'Fantasma'])));
 
         $this->assertSame($rows, $this->rowsIn('tenant_settings'));
     }
@@ -196,60 +195,50 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
     {
         $this->db->query("UPDATE tenants SET status = 'suspended' WHERE id = ?", [$this->surId]);
 
-        $this->editSettings($this->surId, ['name' => 'Sur Suspendido'])->assertStatus(200);
+        $this->editSettings($this->surId, ['heroTitle' => 'Portada'])->assertStatus(200);
 
-        $this->assertSame('Sur Suspendido', $this->row($this->surId)['name']);
+        $this->assertSame('Portada', $this->row($this->surId)['hero_title']);
     }
 
     public function testThePublicConfigReflectsTheEditButStillHidesInternalData(): void
     {
-        $this->editSettings($this->surId, ['name' => 'Sur Nuevo', 'receptionEmail' => 'secreto@sur.test'])->assertStatus(200);
+        $this->editSettings($this->surId, ['heroTitle' => 'Portada'])->assertStatus(200);
 
         $public = $this->withToken(null)->fresh()->withHeaders(['X-Tenant' => 'clinica-sur'])->get('tenant/config');
 
         $public->assertStatus(200);
         $this->assertSame('clinica-sur', $this->decode($public)['slug']);
-        $this->assertSame('Sur Nuevo', $this->decode($public)['name']);
-        $this->assertStringNotContainsString('secreto@sur.test', $public->getJSON());
+        $this->assertSame('Portada', $this->decode($public)['heroTitle']);
+        $this->assertStringNotContainsString('recepcion@sur.test', $public->getJSON());
     }
 
-    // ------------------------------- contacto público
+    // ------------------------------- campos del dueño y portada
 
-    public function testContactIsSavedNormalizedAndPublishedWithoutInternalEmails(): void
+    public function testThePanelIgnoresTheFieldsOfTheOwner(): void
     {
-        $this->editSettings($this->surId, [
-            'contactPhone'    => '+54 (11) 4000-1234',
-            'contactWhatsapp' => '+54 9 11 5555-1234',
-            'contactEmail'    => 'info@sur.test',
-            'address'         => 'Av. Siempreviva 742',
-            'openingHours'    => 'Lun a Vie 8 a 18',
-            'landingEnabled'  => false,
-        ])->assertStatus(200);
+        $before = $this->row($this->surId);
+        $ownerFields = [
+            'name'                  => 'Otro',
+            'replyToEmail'          => 'otro@sur.test',
+            'receptionEmail'        => null,
+            'receptionEmailEnabled' => false,
+            'contactPhone'          => '4000-1234',
+            'contactWhatsapp'       => '5491155551234',
+            'contactEmail'          => 'no-es-email',
+            'address'               => 'Calle 1',
+            'openingHours'          => 'Lun a Vie 8 a 18',
+        ];
 
+        $this->editSettings($this->surId, $ownerFields + ['heroTitle' => 'Portada'])->assertStatus(200);
         $row = $this->row($this->surId);
-        $this->assertSame('5491155551234', $row['contact_whatsapp']);
-        $this->assertSame('0', (string) $row['landing_enabled']);
-
-        $public = $this->withToken(null)->fresh()->withHeaders(['X-Tenant' => 'clinica-sur'])->get('tenant/config');
-        $json = $this->decode($public);
-        $this->assertFalse($json['landingEnabled']);
-        $this->assertSame('info@sur.test', $json['contact']['email']);
-        $this->assertSame('5491155551234', $json['contact']['whatsapp']);
-        foreach (['recepcion@sur.test', 'respuestas@sur.test', 'sur.tusturnos.test'] as $secret) {
-            $this->assertStringNotContainsString($secret, $public->getJSON());
+        $this->assertSame('Portada', $row['hero_title']);
+        foreach (['name', 'reply_to_email', 'reception_email', 'reception_email_enabled', 'contact_phone',
+            'contact_whatsapp', 'contact_email', 'address', 'opening_hours'] as $column) {
+            $this->assertSame($before[$column], $row[$column], $column);
         }
-    }
 
-    public function testContactFieldsKeepWhenAbsentAndClearWithNull(): void
-    {
-        $this->editSettings($this->surId, ['contactPhone' => '4000-1234', 'address' => 'Calle 1'])->assertStatus(200);
-        $this->editSettings($this->surId, ['name' => 'Otro'])->assertStatus(200);
-        $this->assertSame('4000-1234', $this->row($this->surId)['contact_phone']);
-
-        $this->editSettings($this->surId, ['contactPhone' => null, 'address' => ''])->assertStatus(200);
-        $row = $this->row($this->surId);
-        $this->assertNull($row['contact_phone']);
-        $this->assertNull($row['address']);
+        // Solo campos del dueño equivale a no enviar nada.
+        $this->assertArrayHasKey('body', $this->errorsOf(fn () => $this->editSettings($this->surId, $ownerFields)));
     }
 
     public function testHeroTextsArePublishedKeepWhenAbsentAndClearWithNull(): void
@@ -260,7 +249,7 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
         $this->assertSame('Tu kinesiólogo de confianza', $this->decode($public)['heroTitle']);
         $this->assertSame('Turnos online', $this->decode($public)['heroSubtitle']);
 
-        $this->editSettings($this->surId, ['name' => 'Otro'])->assertStatus(200);
+        $this->editSettings($this->surId, ['landingEnabled' => false])->assertStatus(200);
         $this->assertSame('Turnos online', $this->row($this->surId)['hero_subtitle']);
 
         $this->editSettings($this->surId, ['heroTitle' => '', 'heroSubtitle' => null])->assertStatus(200);
@@ -275,44 +264,26 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
         $this->assertNull($this->row($this->surId)['hero_title']);
     }
 
-    public function testInvalidContactIsRejectedAndLeavesTheRowIntact(): void
+    public function testTheLandingFlagCannotBeCleared(): void
     {
         $before = $this->row($this->surId);
 
-        $this->assertArrayHasKey('contactEmail', $this->errorsOf(fn () => $this->editSettings($this->surId, ['contactEmail' => 'no-es-email'])));
-        $this->assertArrayHasKey('contactPhone', $this->errorsOf(fn () => $this->editSettings($this->surId, ['contactPhone' => '<script>alert(1)</script>'])));
-        $this->assertArrayHasKey('contactWhatsapp', $this->errorsOf(fn () => $this->editSettings($this->surId, ['contactWhatsapp' => '123'])));
-        $this->assertArrayHasKey('landingEnabled', $this->errorsOf(fn () => $this->editSettings($this->surId, ['landingEnabled' => null, 'name' => 'Valido'])));
-        $this->assertArrayHasKey('openingHours', $this->errorsOf(fn () => $this->editSettings($this->surId, ['openingHours' => str_repeat('a', 501)])));
+        $this->assertArrayHasKey('landingEnabled', $this->errorsOf(fn () => $this->editSettings($this->surId, ['landingEnabled' => null, 'heroTitle' => 'Valido'])));
 
         $this->assertSame($before, $this->row($this->surId));
-    }
-
-    public function testEditingContactOfTenantANeverTouchesTenantB(): void
-    {
-        $beforeNorte = $this->row($this->norteId);
-
-        $this->editSettings($this->surId, ['contactPhone' => '4000-1234', 'landingEnabled' => false])->assertStatus(200);
-
-        $this->assertSame($beforeNorte, $this->row($this->norteId));
     }
 
     // ------------------------------- semántica del PUT
 
     public function testAbsentFieldsAreKeptAndNullOrEmptyClear(): void
     {
-        $this->editSettings($this->surId, ['name' => 'Solo Nombre'])->assertStatus(200);
-        $row = $this->row($this->surId);
-        $this->assertSame('respuestas@sur.test', $row['reply_to_email']);
-        $this->assertSame('https://sur.tusturnos.test', $row['frontend_url']);
-        $this->assertSame('recepcion@sur.test', $row['reception_email']);
+        $this->editSettings($this->surId, ['heroTitle' => 'Solo portada'])->assertStatus(200);
+        $this->assertSame('https://sur.tusturnos.test', $this->row($this->surId)['frontend_url']);
 
-        $this->editSettings($this->surId, ['replyToEmail' => null, 'frontendUrl' => '', 'receptionEmail' => '   '])->assertStatus(200);
+        $this->editSettings($this->surId, ['frontendUrl' => ''])->assertStatus(200);
         $row = $this->row($this->surId);
-        $this->assertNull($row['reply_to_email']);
         $this->assertNull($row['frontend_url']);
-        $this->assertNull($row['reception_email']);
-        $this->assertSame('Solo Nombre', $row['name']);
+        $this->assertSame('Solo portada', $row['hero_title']);
     }
 
     public function testAnEmptyOrUnknownBodyIs422(): void
@@ -321,35 +292,14 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
         $this->assertArrayHasKey('body', $this->errorsOf(fn () => $this->editSettings($this->surId, ['color' => 'rojo'])));
     }
 
-    public function testNameAndTheEnabledFlagCannotBeCleared(): void
-    {
-        $before = $this->row($this->surId);
-
-        $this->assertArrayHasKey('name', $this->errorsOf(fn () => $this->editSettings($this->surId, ['name' => null])));
-        $this->assertArrayHasKey('name', $this->errorsOf(fn () => $this->editSettings($this->surId, ['name' => '  '])));
-        $this->assertArrayHasKey('receptionEmailEnabled', $this->errorsOf(fn () => $this->editSettings($this->surId, ['receptionEmailEnabled' => null, 'name' => 'Valido'])));
-        $this->assertArrayHasKey('receptionEmailEnabled', $this->errorsOf(fn () => $this->editSettings($this->surId, ['receptionEmailEnabled' => 'yes'])));
-
-        $this->assertSame($before, $this->row($this->surId));
-    }
-
-    public function testInvalidEmailsAreRejected(): void
-    {
-        foreach (['replyToEmail', 'receptionEmail'] as $field) {
-            foreach (['no-es-un-email', "a@b.co\r\nBcc: x@y.co", str_repeat('a', 250) . '@b.co'] as $bad) {
-                $this->assertArrayHasKey($field, $this->errorsOf(fn () => $this->editSettings($this->surId, [$field => $bad])), "{$field}: {$bad}");
-            }
-        }
-    }
-
     // ------------------------------- claves de color obsoletas
 
     public function testLegacyColorKeysAreIgnoredAndTheRestIsSaved(): void
     {
-        $result = $this->editSettings($this->surId, ['name' => 'Sur Nuevo', 'primaryColor' => '#1A73E8', 'secondaryColor' => 'no-es-un-color']);
+        $result = $this->editSettings($this->surId, ['heroTitle' => 'Portada', 'primaryColor' => '#1A73E8', 'secondaryColor' => 'no-es-un-color']);
 
         $result->assertStatus(200);
-        $this->assertSame('Sur Nuevo', $this->row($this->surId)['name']);
+        $this->assertSame('Portada', $this->row($this->surId)['hero_title']);
         $this->assertArrayNotHasKey('primaryColor', $this->decode($result));
         $this->assertArrayNotHasKey('secondaryColor', $this->decode($result));
     }
@@ -389,7 +339,7 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
     {
         $before = $this->row($this->surId);
 
-        $errors = $this->errorsOf(fn () => $this->editSettings($this->surId, ['name' => 'No debe guardarse', 'frontendUrl' => $url]));
+        $errors = $this->errorsOf(fn () => $this->editSettings($this->surId, ['heroTitle' => 'No debe guardarse', 'frontendUrl' => $url]));
 
         $this->assertArrayHasKey('frontendUrl', $errors);
         $this->assertSame($before, $this->row($this->surId));

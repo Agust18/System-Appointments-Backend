@@ -27,7 +27,9 @@ final class TenantSettingsPutController extends ResourceController
 
     private function getRequest(): TenantSettingsUpdateRequest
     {
-        $parameters = TenantSettingsUpdateRequest::sanitize($this->request->getJSON(true) ?? []);
+        $parameters = TenantSettingsUpdateRequest::sanitize(
+            TenantSettingsUpdateRequest::onlyPlatformFields($this->request->getJSON(true) ?? [])
+        );
 
         RequestValidator::validate($parameters, TenantSettingsUpdateRequest::rules(), TenantSettingsUpdateRequest::messages());
 
