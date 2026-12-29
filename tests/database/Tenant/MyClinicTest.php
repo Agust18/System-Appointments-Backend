@@ -1,11 +1,12 @@
 <?php
 
 use App\Constants\Role;
+use App\Exception\Validation\ValidationException;
 
 require_once __DIR__ . '/../Platform/PlatformEndpointTestCase.php';
 
 /**
- * GET /my-clinic: el admin ve el perfil de su clínica, y solo el de la suya.
+ * GET y PUT /my-clinic: el admin ve y edita el perfil de su clínica, y solo el de la suya.
  *
  * @internal
  */
@@ -103,5 +104,123 @@ final class MyClinicTest extends PlatformEndpointTestCase
     public function testWithoutTokenAnswers401(): void
     {
         $this->getMyClinic(null, 'demo')->assertStatus(401);
+    }
+
+    private function putMyClinic(?string $token, string $slug, array $body)
+    {
+        return $this->withToken($token)->fresh()->withHeaders(['X-Tenant' => $slug])
+            ->withBodyFormat('json')->put('my-clinic', $body);
+    }
+
+    /** @return array<string, mixed> */
+    private function settingsRow(int $tenantId): array
+    {
+        return $this->db->query('SELECT * FROM tenant_settings WHERE tenant_id = ?', [$tenantId])->getRowArray();
+    }
+
+    /** @return array<string, string> errores por campo de la ValidationException que lanza el request */
+    private function errorsOf(callable $request): array
+    {
+        try {
+            $request();
+        } catch (ValidationException $e) {
+            return $e->getErrors();
+        }
+
+        $this->fail('Se esperaba ValidationException.');
+    }
+
+    public function testAdminUpdatesTheirProfileAndOnlyTheirOwnRow(): void
+    {
+        $demoBefore = $this->settingsRow(1);
+
+        $result = $this->putMyClinic($this->seedUser($this->otherId, Role::ADMIN), 'clinica-sur', [
+            'name'                  => '  Sur Nuevo ',
+            'receptionEmail'        => 'mesa@sur.test',
+            'receptionEmailEnabled' => true,
+            'contactWhatsapp'       => '+54 9 2352 50-6499',
+            'openingHours'          => 'Lunes a viernes de 9 a 18',
+        ]);
+
+        $result->assertStatus(200);
+        $profile = $this->decode($result);
+        $this->assertSame('Sur Nuevo', $profile['name']);
+        $this->assertSame('mesa@sur.test', $profile['receptionEmail']);
+        $this->assertTrue($profile['receptionEmailEnabled']);
+        $this->assertSame('5492352506499', $profile['contactWhatsapp']);
+        $this->assertSame('Lunes a viernes de 9 a 18', $profile['openingHours']);
+        // Lo que no se envía no cambia.
+        $this->assertSame('Calle 1 123', $profile['address']);
+        $this->assertSame('Sur Nuevo', $this->settingsRow($this->otherId)['name']);
+        $this->assertSame($demoBefore, $this->settingsRow(1));
+    }
+
+    public function testNullClearsAField(): void
+    {
+        $token = $this->seedUser($this->otherId, Role::ADMIN);
+
+        $this->putMyClinic($token, 'clinica-sur', ['address' => null, 'contactPhone' => ''])->assertStatus(200);
+
+        $row = $this->settingsRow($this->otherId);
+        $this->assertNull($row['address']);
+        $this->assertNull($row['contact_phone']);
+    }
+
+    public function testPlatformFieldsAreIgnored(): void
+    {
+        $token = $this->seedUser($this->otherId, Role::ADMIN);
+        $before = $this->settingsRow($this->otherId);
+
+        $this->putMyClinic($token, 'clinica-sur', [
+            'name'           => 'Sur Nuevo',
+            'frontendUrl'    => 'https://otro.test',
+            'landingEnabled' => false,
+            'heroTitle'      => 'Portada',
+            'heroSubtitle'   => 'Bajada',
+            'slug'           => 'otro-slug',
+            'status'         => 'suspended',
+            'tenantId'       => 1,
+        ])->assertStatus(200);
+
+        $row = $this->settingsRow($this->otherId);
+        foreach (['tenant_id', 'frontend_url', 'landing_enabled', 'hero_title', 'hero_subtitle'] as $column) {
+            $this->assertSame($before[$column], $row[$column], $column);
+        }
+        $tenant = $this->db->query('SELECT slug, status FROM tenants WHERE id = ?', [$this->otherId])->getRowArray();
+        $this->assertSame(['slug' => 'clinica-sur', 'status' => 'active'], $tenant);
+
+        // Solo campos de plataforma equivale a no enviar nada.
+        $errors = $this->errorsOf(fn () => $this->putMyClinic($token, 'clinica-sur', ['frontendUrl' => 'https://otro.test']));
+        $this->assertSame(['body'], array_keys($errors));
+    }
+
+    public function testInvalidDataIsRejectedAndLeavesTheRowIntact(): void
+    {
+        $token = $this->seedUser($this->otherId, Role::ADMIN);
+        $before = $this->settingsRow($this->otherId);
+
+        foreach ([
+            'name'           => '',
+            'receptionEmail' => 'no-es-email',
+            'contactPhone'   => '<script>alert(1)</script>',
+        ] as $field => $value) {
+            $errors = $this->errorsOf(fn () => $this->putMyClinic($token, 'clinica-sur', [$field => $value, 'address' => 'Otra']));
+            $this->assertSame([$field], array_keys($errors));
+        }
+
+        $this->assertSame($before, $this->settingsRow($this->otherId));
+    }
+
+    public function testOnlyTheAdminOfTheClinicCanUpdateIt(): void
+    {
+        $before = $this->settingsRow($this->otherId);
+        $body = ['name' => 'Intruso'];
+
+        $this->putMyClinic($this->seedUser($this->otherId, Role::RECEPTION), 'clinica-sur', $body)->assertStatus(403);
+        $this->putMyClinic($this->seedUser($this->otherId, Role::MEDICAL), 'clinica-sur', $body)->assertStatus(403);
+        $this->putMyClinic($this->seedUser(1, Role::ADMIN), 'clinica-sur', $body)->assertStatus(401);
+        $this->putMyClinic(null, 'clinica-sur', $body)->assertStatus(401);
+
+        $this->assertSame($before, $this->settingsRow($this->otherId));
     }
 }
