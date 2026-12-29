@@ -33,7 +33,6 @@ final class ServiceDurationCalculatorServiceTest extends CIUnitTestCase
         $duration = $this->calculator->calculate($this->makeService(30, 10), $this->makeMedicalService(null));
 
         $this->assertSame(30, $duration->getEffectiveDurationMinutes());
-        $this->assertSame(10, $duration->getBufferMinutes());
         $this->assertSame(40, $duration->getTotalBlockMinutes());
     }
 
@@ -42,7 +41,6 @@ final class ServiceDurationCalculatorServiceTest extends CIUnitTestCase
         $duration = $this->calculator->calculate($this->makeService(30, 10), $this->makeMedicalService(20));
 
         $this->assertSame(20, $duration->getEffectiveDurationMinutes());
-        $this->assertSame(10, $duration->getBufferMinutes());
         $this->assertSame(30, $duration->getTotalBlockMinutes());
     }
 

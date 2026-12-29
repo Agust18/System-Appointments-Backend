@@ -142,7 +142,7 @@ final class AppointmentAvailabilityBatchServiceTest extends CIUnitTestCase
         $sin = $this->service->getAvailableSlotsBatch(new AppointmentAvailabilityBatchRequest($medicalId, $serviceId, $from, $to));
         $this->assertSame(['09:00', '10:00'], $sin->data[$from]);
 
-        $con = $this->service->getAvailableSlotsBatch(new AppointmentAvailabilityBatchRequest($medicalId, $serviceId, $from, $to, $propio));
+        $con = $this->service->getAvailableSlotsBatch(new AppointmentAvailabilityBatchRequest($medicalId, $serviceId, $from, $to, (string) $propio));
         $this->assertSame(['09:00', '09:30', '10:00'], $con->data[$from]);
         $this->assertSame(['09:30', '10:00'], $con->data[$to]); // el turno ajeno sigue ocupando
     }

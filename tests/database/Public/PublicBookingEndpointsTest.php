@@ -28,6 +28,9 @@ final class PublicBookingEndpointsTest extends BookingServiceTestCase
     /** @var array<string, mixed> */
     private array $previousEnv = [];
 
+    /** @var array<string, string|false> */
+    private array $previousProcessEnv = [];
+
     /** Un lunes (day_of_week = 1) siempre futuro. */
     private string $monday;
 
@@ -38,6 +41,9 @@ final class PublicBookingEndpointsTest extends BookingServiceTestCase
         foreach (self::ENV_KEYS as $key) {
             $this->previousEnv[$key] = $_ENV[$key] ?? null;
             unset($_ENV[$key], $_SERVER[$key]);
+            // env() también lee getenv(): en Docker el .env llega como variable del proceso.
+            $this->previousProcessEnv[$key] = getenv($key);
+            putenv($key);
         }
         $_ENV['EMAIL_HOST'] = '';
         Factories::reset('config');
@@ -56,6 +62,10 @@ final class PublicBookingEndpointsTest extends BookingServiceTestCase
                 unset($_ENV[$key]);
             } else {
                 $_ENV[$key] = $this->previousEnv[$key];
+            }
+
+            if ($this->previousProcessEnv[$key] !== false) {
+                putenv($key . '=' . $this->previousProcessEnv[$key]);
             }
         }
         Factories::reset('config');

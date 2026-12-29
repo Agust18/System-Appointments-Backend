@@ -271,7 +271,7 @@ final class TenantSettingsPlatformTest extends PlatformEndpointTestCase
 
     public function testTooLongHeroTitleIsRejected(): void
     {
-        $this->editSettings($this->surId, ['heroTitle' => str_repeat('a', 256)])->assertStatus(422);
+        $this->assertArrayHasKey('heroTitle', $this->errorsOf(fn () => $this->editSettings($this->surId, ['heroTitle' => str_repeat('a', 256)])));
         $this->assertNull($this->row($this->surId)['hero_title']);
     }
 

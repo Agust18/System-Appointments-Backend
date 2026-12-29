@@ -90,10 +90,10 @@ final class AppointmentUpdateValidatorService
     private function validateScheduleFieldsNotBlank(AppointmentUpdateRequest $request): void
     {
         $errors = [];
-        if ($request->getFecha() === '') {
+        if ($request->getFecha() !== null && trim($request->getFecha()) === '') {
             $errors['fecha'] = 'La fecha no puede estar vacía.';
         }
-        if ($request->getHora() === '') {
+        if ($request->getHora() !== null && trim($request->getHora()) === '') {
             $errors['hora'] = 'La hora no puede estar vacía.';
         }
         if ($errors !== []) {

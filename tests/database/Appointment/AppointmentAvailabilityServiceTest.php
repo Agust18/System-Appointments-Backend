@@ -149,7 +149,7 @@ final class AppointmentAvailabilityServiceTest extends CIUnitTestCase
         $this->assertSame(['09:00', '10:30'], array_column($sin, 'start_time'));
 
         // excluyendo el propio: su horario vuelve a ofrecerse, el del otro sigue ocupado
-        $con = $this->service->getAvailableSlots(new AppointmentAvailabilityRequest($medicalId, $serviceId, $fecha, $propio));
+        $con = $this->service->getAvailableSlots(new AppointmentAvailabilityRequest($medicalId, $serviceId, $fecha, (string) $propio));
         $this->assertSame(['09:00', '09:30', '10:30'], array_column($con, 'start_time'));
     }
 
@@ -161,7 +161,7 @@ final class AppointmentAvailabilityServiceTest extends CIUnitTestCase
         $this->seedAppointment($medicalId, $fecha, '09:30:00', '10:00:00');
 
         // un id inexistente (o de otro tenant) no excluye nada: las queries siguen filtrando por médico y tenant
-        $slots = $this->service->getAvailableSlots(new AppointmentAvailabilityRequest($medicalId, $serviceId, $fecha, 999999));
+        $slots = $this->service->getAvailableSlots(new AppointmentAvailabilityRequest($medicalId, $serviceId, $fecha, '999999'));
         $this->assertSame(['09:00', '10:00', '10:30'], array_column($slots, 'start_time'));
     }
 
