@@ -65,6 +65,9 @@ $routes->put("users/(:num)", "User\UserPutController::do/$1", ['filter' => ['aut
 $routes->delete("users/(:num)", "User\UserDeleteController::do/$1", ['filter' => ['auth', 'role:admin']]);
 $routes->get("users", "User\UsersGetController::search", ['filter' => ['auth', 'role:admin']]);
 
+// Perfil de la propia clínica: el Tenant sale del contexto, nunca de la URL
+$routes->get('my-clinic', 'Tenant\MyClinicGetController::find', ['filter' => ['auth', 'role:admin']]);
+
 //Medicals
 $routes->post('medicals', 'Medical\MedicalPostController::create',  ['filter' => ['auth', 'role:admin,reception']]);
 $routes->get('medicals/available', 'Medical\MedicalAvailableGetController::search', ['filter' => 'auth']);
