@@ -15,6 +15,9 @@ final class CorsConfigTest extends CIUnitTestCase
     /** @var array<string, mixed> */
     private array $previous = [];
 
+    /** @var array<string, string|false> */
+    private array $previousProcessEnv = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -22,6 +25,9 @@ final class CorsConfigTest extends CIUnitTestCase
         foreach (self::KEYS as $key) {
             $this->previous[$key] = $_ENV[$key] ?? null;
             unset($_ENV[$key], $_SERVER[$key]);
+            // env() también lee getenv(): en Docker el .env llega como variable del proceso.
+            $this->previousProcessEnv[$key] = getenv($key);
+            putenv($key);
         }
     }
 
@@ -32,6 +38,10 @@ final class CorsConfigTest extends CIUnitTestCase
                 unset($_ENV[$key]);
             } else {
                 $_ENV[$key] = $this->previous[$key];
+            }
+
+            if ($this->previousProcessEnv[$key] !== false) {
+                putenv($key . '=' . $this->previousProcessEnv[$key]);
             }
         }
 

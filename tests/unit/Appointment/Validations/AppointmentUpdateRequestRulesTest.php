@@ -25,7 +25,6 @@ final class AppointmentUpdateRequestRulesTest extends CIUnitTestCase
     public static function invalidFormatProvider(): array
     {
         return [
-            'hora espacios' => [['hora' => '  '], 'hora'],
             'hora inválida' => [['hora' => '9am'], 'hora'],
         ];
     }
@@ -64,6 +63,8 @@ final class AppointmentUpdateRequestRulesTest extends CIUnitTestCase
         return [
             'fecha vacía' => ['', null, 'fecha'],
             'hora vacía'  => [null, '', 'hora'],
+            'fecha espacios' => ['  ', null, 'fecha'],
+            'hora espacios'  => [null, '  ', 'hora'],
         ];
     }
 
