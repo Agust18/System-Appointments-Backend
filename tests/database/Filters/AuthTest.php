@@ -98,6 +98,20 @@ final class AuthTest extends CIUnitTestCase
         $this->assertSame($userId, session()->get('userId'));
     }
 
+    public function testValidTokenOfADeactivatedUserReturns401(): void
+    {
+        $token = 'valid-' . uniqid();
+        $userId = $this->seedUserWithToken($token, date('Y-m-d H:i:s', strtotime('+1 day')));
+        $this->db->table('users')->where('id', $userId)->update(['is_active' => 0]);
+
+        $_SERVER['HTTP_AUTHORIZATION'] = $token;
+        $result = $this->filter->before(Services::request(null, false));
+
+        $this->assertInstanceOf(\CodeIgniter\HTTP\ResponseInterface::class, $result);
+        $this->assertSame(401, $result->getStatusCode());
+        $this->assertNull(session()->get('userId'));
+    }
+
     public function testValidTokenOfAnotherTenantReturns401(): void
     {
         $token = 'valid-' . uniqid();
