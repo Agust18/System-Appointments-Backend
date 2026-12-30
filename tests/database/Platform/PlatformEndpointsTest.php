@@ -447,6 +447,8 @@ final class PlatformEndpointsTest extends PlatformEndpointTestCase
     public function testPreflightAllowsPutAndAuthorizationForAConfiguredOrigin(): void
     {
         $_ENV['cors.allowedOrigins'] = 'https://panel.example';
+        // Sin patrones: con uno solo, CodeIgniter ignora un origen exacto único (y el entorno puede traer alguno).
+        $_ENV['cors.allowedOriginsPatterns'] = '';
         Factories::reset('config');
         $this->withoutAnyTenant();
 
@@ -499,6 +501,8 @@ final class PlatformEndpointsTest extends PlatformEndpointTestCase
     public function testTheCorsHeadersAlsoReachA401(): void
     {
         $_ENV['cors.allowedOrigins'] = 'https://panel.example';
+        // Sin patrones: con uno solo, CodeIgniter ignora un origen exacto único (y el entorno puede traer alguno).
+        $_ENV['cors.allowedOriginsPatterns'] = '';
         Factories::reset('config');
 
         $result = $this->fresh()->withHeaders(['Origin' => 'https://panel.example'])->get('platform/tenants');

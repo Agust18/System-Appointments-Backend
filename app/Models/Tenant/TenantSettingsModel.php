@@ -26,7 +26,7 @@ final class TenantSettingsModel
 
     public function insert(TenantSettings $settings): ?TenantSettings
     {
-        $query = "INSERT INTO tenant_settings (tenant_id, name, reply_to_email, frontend_url, reception_email, reception_email_enabled, contact_phone, contact_whatsapp, contact_email, address, opening_hours, landing_enabled, hero_title, hero_subtitle, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        $query = "INSERT INTO tenant_settings (tenant_id, name, reply_to_email, frontend_url, reception_email, reception_email_enabled, contact_phone, contact_whatsapp, contact_email, address, opening_hours, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
 
         $this->db->query($query, [
             $settings->getTenantId(),
@@ -40,9 +40,6 @@ final class TenantSettingsModel
             $settings->getContactEmail(),
             $settings->getAddress(),
             $settings->getOpeningHours(),
-            $settings->isLandingEnabled() ? 1 : 0,
-            $settings->getHeroTitle(),
-            $settings->getHeroSubtitle(),
             $settings->getCreatedAt()->format('Y-m-d H:i:s'),
             $settings->getUpdatedAt()->format('Y-m-d H:i:s'),
         ]);
@@ -57,7 +54,7 @@ final class TenantSettingsModel
     public function update(TenantSettings $settings): ?TenantSettings
     {
         $this->db->query(
-            "UPDATE tenant_settings SET name = ?, reply_to_email = ?, frontend_url = ?, reception_email = ?, reception_email_enabled = ?, contact_phone = ?, contact_whatsapp = ?, contact_email = ?, address = ?, opening_hours = ?, landing_enabled = ?, hero_title = ?, hero_subtitle = ?, updated_at = NOW() WHERE tenant_id = ?",
+            "UPDATE tenant_settings SET name = ?, reply_to_email = ?, frontend_url = ?, reception_email = ?, reception_email_enabled = ?, contact_phone = ?, contact_whatsapp = ?, contact_email = ?, address = ?, opening_hours = ?, updated_at = NOW() WHERE tenant_id = ?",
             [
                 $settings->getName(),
                 $settings->getReplyToEmail(),
@@ -69,9 +66,6 @@ final class TenantSettingsModel
                 $settings->getContactEmail(),
                 $settings->getAddress(),
                 $settings->getOpeningHours(),
-                $settings->isLandingEnabled() ? 1 : 0,
-                $settings->getHeroTitle(),
-                $settings->getHeroSubtitle(),
                 $settings->getTenantId(),
             ]
         );

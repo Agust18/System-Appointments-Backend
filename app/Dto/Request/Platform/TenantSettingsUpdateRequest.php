@@ -7,11 +7,9 @@ use App\Support\IdentityNormalizer;
 final readonly class TenantSettingsUpdateRequest
 {
     private const FIELDS = ['name', 'replyToEmail', 'frontendUrl', 'receptionEmail', 'receptionEmailEnabled',
-        'contactPhone', 'contactWhatsapp', 'contactEmail', 'address', 'openingHours', 'landingEnabled',
-        'heroTitle', 'heroSubtitle'];
+        'contactPhone', 'contactWhatsapp', 'contactEmail', 'address', 'openingHours'];
     private const CLEARABLE = ['replyToEmail', 'frontendUrl', 'receptionEmail',
-        'contactPhone', 'contactWhatsapp', 'contactEmail', 'address', 'openingHours',
-        'heroTitle', 'heroSubtitle'];
+        'contactPhone', 'contactWhatsapp', 'contactEmail', 'address', 'openingHours'];
     /** Lo que puede editar el admin de la clínica (PUT /my-clinic); el resto es de la plataforma. */
     private const OWNER_FIELDS = ['name', 'replyToEmail', 'receptionEmail', 'receptionEmailEnabled',
         'contactPhone', 'contactWhatsapp', 'contactEmail', 'address', 'openingHours'];
@@ -27,9 +25,6 @@ final readonly class TenantSettingsUpdateRequest
         private ?string $contactEmail,
         private ?string $address,
         private ?string $openingHours,
-        private ?bool $landingEnabled,
-        private ?string $heroTitle,
-        private ?string $heroSubtitle,
         private array $presentFields = [],
     ) {}
 
@@ -78,9 +73,6 @@ final readonly class TenantSettingsUpdateRequest
             $data['contactEmail'] ?? null,
             $data['address'] ?? null,
             $data['openingHours'] ?? null,
-            isset($data['landingEnabled']) ? (bool) $data['landingEnabled'] : null,
-            $data['heroTitle'] ?? null,
-            $data['heroSubtitle'] ?? null,
             array_keys($data),
         );
     }
@@ -145,21 +137,6 @@ final readonly class TenantSettingsUpdateRequest
         return $this->openingHours;
     }
 
-    public function getLandingEnabled(): ?bool
-    {
-        return $this->landingEnabled;
-    }
-
-    public function getHeroTitle(): ?string
-    {
-        return $this->heroTitle;
-    }
-
-    public function getHeroSubtitle(): ?string
-    {
-        return $this->heroSubtitle;
-    }
-
     public static function rules(): array
     {
         return [
@@ -173,9 +150,6 @@ final readonly class TenantSettingsUpdateRequest
             'contactEmail'          => 'permit_empty|string|valid_email|max_length[255]',
             'address'               => 'permit_empty|string|max_length[255]',
             'openingHours'          => 'permit_empty|string|max_length[500]',
-            'landingEnabled'        => 'permit_empty|in_list[0,1]',
-            'heroTitle'             => 'permit_empty|string|max_length[255]',
-            'heroSubtitle'          => 'permit_empty|string|max_length[255]',
         ];
     }
 
@@ -224,17 +198,6 @@ final readonly class TenantSettingsUpdateRequest
             'openingHours' => [
                 'string'     => 'Los horarios no son válidos.',
                 'max_length' => 'Los horarios son muy largos.',
-            ],
-            'landingEnabled' => [
-                'in_list' => 'landingEnabled debe ser true o false.',
-            ],
-            'heroTitle' => [
-                'string'     => 'El título de portada no es válido.',
-                'max_length' => 'El título de portada es muy largo (máx. 255 caracteres).',
-            ],
-            'heroSubtitle' => [
-                'string'     => 'El subtítulo de portada no es válido.',
-                'max_length' => 'El subtítulo de portada es muy largo (máx. 255 caracteres).',
             ],
         ];
     }
