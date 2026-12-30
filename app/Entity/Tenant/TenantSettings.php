@@ -19,9 +19,6 @@ final class TenantSettings
         private ?string $contactEmail,
         private ?string $address,
         private ?string $openingHours,
-        private bool $landingEnabled,
-        private ?string $heroTitle,
-        private ?string $heroSubtitle,
         private ?DateTime $createdAt,
         private ?DateTime $updatedAt
     ) {}
@@ -38,9 +35,6 @@ final class TenantSettings
             null,
             null,
             null,
-            null,
-            null,
-            true,
             null,
             null,
             new DateTime(),
@@ -81,15 +75,6 @@ final class TenantSettings
         }
         if ($request->has('openingHours')) {
             $this->openingHours = $request->getOpeningHours();
-        }
-        if ($request->has('landingEnabled')) {
-            $this->landingEnabled = $request->getLandingEnabled();
-        }
-        if ($request->has('heroTitle')) {
-            $this->heroTitle = $request->getHeroTitle();
-        }
-        if ($request->has('heroSubtitle')) {
-            $this->heroSubtitle = $request->getHeroSubtitle();
         }
 
         $this->updatedAt = new DateTime();
@@ -148,21 +133,6 @@ final class TenantSettings
     public function getOpeningHours(): ?string
     {
         return $this->openingHours;
-    }
-
-    public function isLandingEnabled(): bool
-    {
-        return $this->landingEnabled;
-    }
-
-    public function getHeroTitle(): ?string
-    {
-        return $this->heroTitle;
-    }
-
-    public function getHeroSubtitle(): ?string
-    {
-        return $this->heroSubtitle;
     }
 
     public function getCreatedAt(): ?DateTime

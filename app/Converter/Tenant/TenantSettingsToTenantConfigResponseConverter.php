@@ -13,16 +13,13 @@ final class TenantSettingsToTenantConfigResponseConverter
         return new TenantConfigResponse(
             $tenant->getSlug(),
             $settings->getName(),
-            $settings->isLandingEnabled(),
             new TenantContactResponse(
                 $settings->getContactPhone(),
                 $settings->getContactWhatsapp(),
                 $settings->getContactEmail(),
                 $settings->getAddress(),
                 $settings->getOpeningHours()
-            ),
-            $settings->getHeroTitle(),
-            $settings->getHeroSubtitle()
+            )
         );
     }
 }

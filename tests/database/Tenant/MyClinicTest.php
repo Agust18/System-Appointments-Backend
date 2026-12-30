@@ -174,16 +174,13 @@ final class MyClinicTest extends PlatformEndpointTestCase
         $this->putMyClinic($token, 'clinica-sur', [
             'name'           => 'Sur Nuevo',
             'frontendUrl'    => 'https://otro.test',
-            'landingEnabled' => false,
-            'heroTitle'      => 'Portada',
-            'heroSubtitle'   => 'Bajada',
             'slug'           => 'otro-slug',
             'status'         => 'suspended',
             'tenantId'       => 1,
         ])->assertStatus(200);
 
         $row = $this->settingsRow($this->otherId);
-        foreach (['tenant_id', 'frontend_url', 'landing_enabled', 'hero_title', 'hero_subtitle'] as $column) {
+        foreach (['tenant_id', 'frontend_url'] as $column) {
             $this->assertSame($before[$column], $row[$column], $column);
         }
         $tenant = $this->db->query('SELECT slug, status FROM tenants WHERE id = ?', [$this->otherId])->getRowArray();

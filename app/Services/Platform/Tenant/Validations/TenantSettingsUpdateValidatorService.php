@@ -33,10 +33,6 @@ final class TenantSettingsUpdateValidatorService
             $errors['receptionEmailEnabled'] = 'receptionEmailEnabled debe ser true o false.';
         }
 
-        if ($request->has('landingEnabled') && $request->getLandingEnabled() === null) {
-            $errors['landingEnabled'] = 'landingEnabled debe ser true o false.';
-        }
-
         if ($request->has('contactPhone') && $request->getContactPhone() !== null
             && !preg_match('/^\+?[0-9][0-9 ()\-.]{4,48}$/', $request->getContactPhone())) {
             $errors['contactPhone'] = 'El teléfono solo admite dígitos, espacios, +, -, ( ) y punto.';
